@@ -129,7 +129,7 @@ def select_group_and_resource(clazz_course_id, course_name):
                 'res_id': resource_id,
                 'title': f'[{group_name}] {resource_name}',
                 'duration': duration,
-                'viewFlag': resource.get('viewFlag', 'N')
+                'viewFlag': 'Y' if is_resource_completed(resource) else 'N'
             }
             
             if resource_type.startswith('video/'):

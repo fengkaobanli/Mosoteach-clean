@@ -22,7 +22,7 @@ class QuizExporter:
     def get_quiz_activities(self, cc_id):
         url = f'{self.__base_url}/ccs/{cc_id}/activities?roleId=2'
         try:
-            response = requests.get(url, headers=self.headers, timeout=10)
+            response = requests.get(url, headers=self.headers, timeout=30)
             return [a for a in response.json().get('activities', []) if a.get('type') == 'QUIZ']
         except Exception as e:
             print(f'获取活动列表失败: {e}')
@@ -31,7 +31,7 @@ class QuizExporter:
     def get_topics(self, cc_id, act_id):
         url = f'{self.__base_url}/ccs/{cc_id}/quizzes/{act_id}/topics'
         try:
-            response = requests.get(url, headers=self.headers, timeout=10)
+            response = requests.get(url, headers=self.headers, timeout=30)
             return response.json().get('topics', [])
         except Exception as e:
             print(f'获取题目失败: {e}')

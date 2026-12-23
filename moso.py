@@ -5,6 +5,21 @@ import time
 import threading
 
 
+def is_resource_completed(resource):
+    """资源是否真正完成：已查看且经验值已拿满。
+
+    有些资源 viewFlag 已是 Y，但 obtainScore 仍为 -1（经验值未到账），
+    只看 viewFlag 会把这类资源误判为完成而跳过。
+    """
+    if resource.get('viewFlag') != 'Y':
+        return False
+    score = resource.get('score')
+    obtain = resource.get('obtainScore')
+    if isinstance(score, (int, float)) and isinstance(obtain, (int, float)):
+        return obtain >= score
+    return True
+
+
 # 登录
 class Loginer:
     def __init__(self, username, passwd, remember='N'):
@@ -34,7 +49,7 @@ class Loginer:
         try:
             # 直接进行API登录，无需获取多余cookie
             session = requests.Session()
-            self.login_status = session.post(self.__base_url + self.__login_url, json=data, headers=headers, timeout=5)
+            self.login_status = session.post(self.__base_url + self.__login_url, json=data, headers=headers, timeout=30)
             
             # 提取token
             if self.login_status.status_code == 200:
@@ -170,7 +185,7 @@ class Clazzcourse:
             headers['x-token'] = self.__token
         
         try:
-            response = requests.get(url, headers=headers, timeout=5)
+            response = requests.get(url, headers=headers, timeout=30)
             
             # 尝试解析JSON
             json_response = response.json()
@@ -233,7 +248,7 @@ class Clazzcourse:
             headers['x-token'] = self.__token
         
         try:
-            response = requests.get(url, headers=headers, timeout=5)
+            response = requests.get(url, headers=headers, timeout=30)
             
             # 尝试解析JSON
             json_response = response.json()
@@ -277,7 +292,8 @@ class Clazzcourse:
                     duration = resource.get('metaDuration', -1)
                     
                     # 判断资源类型并统计
-                    is_completed = view_flag == 'Y'
+                    is_completed = is_resource_completed(resource)
+                    effective_view_flag = 'Y' if is_completed else 'N'
                     
                     # 添加所有资源，不管状态如何
                     if mime_type and mime_type.startswith('video/'):
@@ -287,7 +303,7 @@ class Clazzcourse:
                         info_vides['res_id'] = data_value
                         info_vides['title'] = title
                         info_vides['duration'] = duration  # 保存视频时长
-                        info_vides['viewFlag'] = view_flag  # 保存资源状态
+                        info_vides['viewFlag'] = effective_view_flag  # 保存资源状态
                         self.VideUrls.append(info_vides)
                         # 统计
                         if is_completed:
@@ -301,7 +317,7 @@ class Clazzcourse:
                         info_audio['res_id'] = data_value
                         info_audio['title'] = title
                         info_audio['duration'] = duration  # 保存音频时长
-                        info_audio['viewFlag'] = view_flag  # 保存资源状态
+                        info_audio['viewFlag'] = effective_view_flag  # 保存资源状态
                         self.AudioUrls.append(info_audio)
                         # 统计
                         if is_completed:
@@ -323,7 +339,7 @@ class Clazzcourse:
                             info_zip['clazz_course_id'] = clazz_course_id
                             info_zip['res_id'] = data_value
                             info_zip['title'] = title
-                            info_zip['viewFlag'] = view_flag
+                            info_zip['viewFlag'] = effective_view_flag
                             self.ZipUrls.append(info_zip)
                             # 统计
                             if is_completed:
@@ -337,7 +353,7 @@ class Clazzcourse:
                         info_other['clazz_course_id'] = clazz_course_id
                         info_other['res_id'] = data_value
                         info_other['title'] = title
-                        info_other['viewFlag'] = view_flag  # 保存资源状态
+                        info_other['viewFlag'] = effective_view_flag  # 保存资源状态
                         info_other['file_type'] = file_type  # 保存文件类型
                         self.OtherUrls.append(info_other)
                         # 统计
@@ -414,7 +430,7 @@ class Clazzcourse:
                 session.cookies.update(self.__cookies)
             
             # 执行刷课操作
-            response = session.post(url, json=data, headers=headers, timeout=5)
+            response = session.post(url, json=data, headers=headers, timeout=30)
             # 精简输出
             if response.status_code == 200:
                 try:
@@ -491,7 +507,7 @@ class Clazzcourse:
                 headers['x-token'] = self.__token
             
             # 执行刷课操作
-            response = requests.get(url, headers=headers, timeout=5)
+            response = requests.get(url, headers=headers, timeout=30)
             # 精简输出，带分类标识
             type_label = {'pdf': '[PDF]', 'ppt': '[PPT]', 'other': '[其他]'}.get(file_type, '[其他]')
             if response.status_code == 200:
@@ -560,7 +576,7 @@ class Clazzcourse:
                 session.cookies.update(self.__cookies)
             
             # 执行刷课操作
-            response = session.get(url, headers=headers, timeout=5)
+            response = session.get(url, headers=headers, timeout=30)
             # 精简输出
             if response.status_code == 200:
                 with self._print_lock:
@@ -617,7 +633,7 @@ class Clazzcourse:
                 session.cookies.update(self.__cookies)
             
             # 执行刷课操作
-            response = session.get(url, headers=headers, timeout=5)
+            response = session.get(url, headers=headers, timeout=30)
             # 精简输出，带分类标识
             if response.status_code == 200:
                 with self._print_lock:
@@ -667,7 +683,7 @@ class Clazzcourse:
             if self.__cookies:
                 session.cookies.update(self.__cookies)
             
-            response = session.get(url, headers=headers, timeout=5)
+            response = session.get(url, headers=headers, timeout=30)
             json_response = response.json()
             if 'resources' in json_response and isinstance(json_response['resources'], list):
                     # 提取资源组
